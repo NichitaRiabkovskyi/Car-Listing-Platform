@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoMD - Anunțuri Auto Moldova</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f0f0; color: #333; }
+
+        /* HEADER */
+        .header { background: #cc0000; padding: 0; }
+        .header-top { background: #aa0000; padding: 6px 20px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #ffcccc; }
+        .header-main { padding: 10px 20px; display: flex; align-items: center; gap: 20px; }
+        .logo { color: white; font-size: 32px; font-weight: bold; text-decoration: none; letter-spacing: -1px; }
+        .logo span { color: #ffdd00; }
+        .search-bar { flex: 1; display: flex; max-width: 600px; }
+        .search-bar input { flex: 1; padding: 10px 15px; border: none; font-size: 14px; border-radius: 3px 0 0 3px; }
+        .search-bar button { background: #ffdd00; color: #333; border: none; padding: 10px 20px; font-weight: bold; cursor: pointer; border-radius: 0 3px 3px 0; font-size: 14px; }
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+        .btn-add-header { background: #ffdd00; color: #333; border: none; padding: 10px 20px; font-weight: bold; cursor: pointer; border-radius: 3px; font-size: 14px; white-space: nowrap; }
+        .btn-add-header:hover { background: #ffcc00; }
+        .btn-favorites-header { background: transparent; color: white; border: 2px solid white; padding: 8px 14px; font-weight: bold; cursor: pointer; border-radius: 3px; font-size: 13px; white-space: nowrap; }
+        .btn-favorites-header:hover { background: rgba(255,255,255,0.15); }
+
+        /* NAV */
+        .nav { background: #333; padding: 0 20px; display: flex; gap: 0; }
+        .nav a { color: #ccc; text-decoration: none; padding: 10px 15px; font-size: 13px; display: block; }
+        .nav a:hover, .nav a.active { background: #cc0000; color: white; }
+
+        /* STATS BAR */
+        .stats-bar { background: white; border-bottom: 1px solid #ddd; padding: 8px 20px; display: flex; gap: 30px; font-size: 12px; color: #666; }
+        .stats-bar span { display: flex; align-items: center; gap: 5px; }
+        .stats-bar strong { color: #cc0000; }
+
+        /* MAIN LAYOUT */
+        .container { max-width: 1200px; margin: 15px auto; padding: 0 15px; display: grid; grid-template-columns: 260px 1fr; gap: 15px; }
+
+        /* SIDEBAR */
+        .sidebar { background: white; border: 1px solid #ddd; border-radius: 3px; height: fit-content; }
+        .sidebar-title { background: #cc0000; color: white; padding: 10px 15px; font-size: 14px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+        .filter-group { padding: 10px 15px; border-bottom: 1px solid #eee; }
+        .filter-group label { display: block; font-size: 12px; color: #666; margin-bottom: 5px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.3px; }
+        .filter-group select, .filter-group input { width: 100%; padding: 7px; border: 1px solid #ddd; border-radius: 3px; font-size: 13px; }
+        .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+        .btn-filter { width: calc(100% - 30px); margin: 10px 15px 5px; background: #cc0000; color: white; border: none; padding: 10px; border-radius: 3px; cursor: pointer; font-size: 13px; font-weight: bold; }
+        .btn-reset { width: calc(100% - 30px); margin: 5px 15px 10px; background: #f5f5f5; color: #555; border: 1px solid #ddd; padding: 8px; border-radius: 3px; cursor: pointer; font-size: 12px; }
+        .filter-toggle { cursor: pointer; font-size: 11px; background: rgba(255,255,255,0.2); padding: 2px 8px; border-radius: 10px; }
+
+        /* CONTENT */
+        .content-header { background: white; border: 1px solid #ddd; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-radius: 3px; flex-wrap: wrap; gap: 8px; }
+        .content-header h2 { font-size: 15px; color: #333; }
+        .count { color: #cc0000; font-weight: bold; }
+        .header-controls { display: flex; gap: 8px; align-items: center; }
+        .view-toggle { display: flex; border: 1px solid #ddd; border-radius: 3px; overflow: hidden; }
+        .view-btn { background: white; border: none; padding: 6px 10px; cursor: pointer; font-size: 14px; }
+        .view-btn.active { background: #cc0000; color: white; }
+
+        /* ACTIVE FILTERS */
+        .active-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; }
+        .filter-tag { background: #fff0f0; border: 1px solid #ffcccc; color: #cc0000; padding: 3px 8px; border-radius: 12px; font-size: 11px; display: flex; align-items: center; gap: 4px; }
+        .filter-tag button { background: none; border: none; color: #cc0000; cursor: pointer; font-size: 13px; line-height: 1; padding: 0; }
+
+        /* CAR LISTING - LIST VIEW */
+        .car-item { background: white; border: 1px solid #ddd; border-radius: 3px; margin-bottom: 8px; display: grid; grid-template-columns: 200px 1fr auto; overflow: hidden; transition: box-shadow 0.2s; position: relative; }
+        .car-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.15); border-color: #cc0000; }
+        .car-img { width: 200px; height: 140px; background: linear-gradient(135deg, #e8e8e8, #c8c8c8); display: flex; align-items: center; justify-content: center; font-size: 50px; color: #999; position: relative; overflow: hidden; cursor: pointer; }
+        .car-img-label { position: absolute; bottom: 5px; left: 5px; background: rgba(0,0,0,0.6); color: white; font-size: 10px; padding: 2px 6px; border-radius: 3px; }
+        .badge { position: absolute; top: 8px; left: 8px; background: #cc0000; color: white; font-size: 10px; padding: 2px 6px; border-radius: 3px; font-weight: bold; }
+        .badge-new { background: #28a745; }
+        .badge-hot { background: #ff6600; }
+        .car-info { padding: 12px 15px; flex: 1; }
+        .car-title { font-size: 16px; font-weight: bold; color: #cc0000; margin-bottom: 4px; cursor: pointer; }
+        .car-title:hover { text-decoration: underline; }
+        .car-subtitle { font-size: 11px; color: #999; margin-bottom: 6px; }
+        .car-desc { font-size: 12px; color: #666; margin-bottom: 8px; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-clamp: 2; }
+        .car-specs { display: flex; gap: 12px; flex-wrap: wrap; }
+        .spec { font-size: 12px; color: #555; display: flex; align-items: center; gap: 3px; }
+        .spec-icon { color: #cc0000; }
+        .car-tags { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+        .car-tag { background: #f0f0f0; color: #555; font-size: 10px; padding: 2px 7px; border-radius: 10px; }
+        .car-price-col { padding: 12px 15px; text-align: right; display: flex; flex-direction: column; justify-content: space-between; min-width: 140px; border-left: 1px solid #eee; }
+        .car-price { font-size: 20px; font-weight: bold; color: #cc0000; }
+        .car-price-mdl { font-size: 12px; color: #999; }
+        .car-date { font-size: 11px; color: #999; }
+        .car-location { font-size: 11px; color: #666; margin-bottom: 4px; }
+        .btn-contact { background: #cc0000; color: white; border: none; padding: 8px 12px; border-radius: 3px; cursor: pointer; font-size: 12px; font-weight: bold; width: 100%; margin-top: 4px; }
+        .btn-contact:hover { background: #aa0000; }
+        .btn-fav { position: absolute; top: 8px; right: 8px; background: white; border: 1px solid #ddd; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+        .btn-fav:hover, .btn-fav.active { background: #fff0f0; border-color: #cc0000; }
+
+        /* GRID VIEW */
+        .cars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .car-item-grid { background: white; border: 1px solid #ddd; border-radius: 3px; overflow: hidden; transition: box-shadow 0.2s; position: relative; }
+        .car-item-grid:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.15); border-color: #cc0000; }
+        .car-img-grid { width: 100%; height: 160px; background: linear-gradient(135deg, #e8e8e8, #c8c8c8); display: flex; align-items: center; justify-content: center; font-size: 50px; color: #999; position: relative; cursor: pointer; }
+        .car-info-grid { padding: 10px; }
+        .car-title-grid { font-size: 14px; font-weight: bold; color: #cc0000; margin-bottom: 3px; cursor: pointer; }
+        .car-price-grid { font-size: 16px; font-weight: bold; color: #cc0000; margin: 5px 0; }
+        .car-specs-grid { font-size: 11px; color: #666; display: flex; flex-wrap: wrap; gap: 6px; }
+        .grid-footer { padding: 8px 10px; border-top: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+
+        /* COMPARE BAR */
+        .compare-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #333; color: white; padding: 10px 20px; display: none; align-items: center; justify-content: space-between; z-index: 500; }
+        .compare-bar.active { display: flex; }
+        .compare-items { display: flex; gap: 10px; }
+        .compare-item { background: #555; padding: 5px 10px; border-radius: 3px; font-size: 12px; display: flex; align-items: center; gap: 8px; }
+        .compare-item button { background: none; border: none; color: #ccc; cursor: pointer; font-size: 14px; }
+        .btn-compare { background: #cc0000; color: white; border: none; padding: 8px 20px; border-radius: 3px; cursor: pointer; font-weight: bold; }
+        .btn-compare:disabled { background: #666; cursor: not-allowed; }
+
+        /* PAGINATION */
+        .pagination { display: flex; justify-content: center; gap: 5px; margin-top: 15px; padding-bottom: 20px; }
+        .page-btn { background: white; border: 1px solid #ddd; padding: 7px 12px; border-radius: 3px; cursor: pointer; font-size: 13px; }
+        .page-btn:hover { border-color: #cc0000; color: #cc0000; }
+        .page-btn.active { background: #cc0000; color: white; border-color: #cc0000; }
+        .page-btn:disabled { color: #ccc; cursor: not-allowed; }
+
+        /* MODAL */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; overflow-y: auto; }
+        .modal-overlay.active { display: block; }
+        .modal { background: white; max-width: 750px; margin: 30px auto; border-radius: 3px; overflow: hidden; }
+        .modal-header { background: #cc0000; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { font-size: 16px; }
+        .modal-close { background: none; border: none; color: white; font-size: 22px; cursor: pointer; }
+        .modal-body { padding: 20px; }
+        .modal-tabs { display: flex; border-bottom: 2px solid #eee; margin-bottom: 20px; }
+        .modal-tab { padding: 8px 20px; cursor: pointer; font-size: 13px; color: #666; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+        .modal-tab.active { color: #cc0000; border-bottom-color: #cc0000; font-weight: bold; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 13px; font-weight: bold; color: #555; margin-bottom: 5px; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 9px 12px; border: 1px solid #ddd; border-radius: 3px; font-size: 13px; }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus { outline: none; border-color: #cc0000; }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .form-hint { font-size: 11px; color: #999; margin-top: 3px; }
+        .char-count { font-size: 11px; color: #999; text-align: right; }
+        .btn-submit { background: #cc0000; color: white; border: none; padding: 12px 30px; border-radius: 3px; font-size: 14px; font-weight: bold; cursor: pointer; width: 100%; }
+        .btn-submit:hover { background: #aa0000; }
+        .alert { padding: 10px 15px; border-radius: 3px; margin-bottom: 15px; font-size: 13px; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .alert-info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+
+        /* DETAIL MODAL */
+        .detail-modal { max-width: 900px; }
+        .detail-img-gallery { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-bottom: 15px; }
+        .detail-img-main { grid-column: 1 / 3; height: 250px; background: linear-gradient(135deg, #e8e8e8, #c8c8c8); display: flex; align-items: center; justify-content: center; font-size: 80px; border-radius: 3px; }
+        .detail-img-thumb { height: 120px; background: linear-gradient(135deg, #d8d8d8, #b8b8b8); display: flex; align-items: center; justify-content: center; font-size: 30px; border-radius: 3px; }
+        .detail-specs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid #eee; border-radius: 3px; overflow: hidden; margin-bottom: 15px; }
+        .detail-spec-row { display: flex; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid #eee; font-size: 13px; }
+        .detail-spec-row:nth-child(even) { background: #fafafa; }
+        .detail-spec-label { color: #666; }
+        .detail-spec-value { font-weight: bold; color: #333; }
+        .seller-box { background: #f9f9f9; border: 1px solid #eee; border-radius: 3px; padding: 15px; }
+        .seller-name { font-weight: bold; font-size: 15px; margin-bottom: 5px; }
+        .seller-phone { font-size: 18px; font-weight: bold; color: #cc0000; margin: 8px 0; }
+        .seller-stats { font-size: 12px; color: #666; }
+
+        /* COMPARE MODAL */
+        .compare-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .compare-table th { background: #cc0000; color: white; padding: 10px; text-align: left; }
+        .compare-table td { padding: 8px 10px; border-bottom: 1px solid #eee; }
+        .compare-table tr:nth-child(even) td { background: #fafafa; }
+        .compare-table .label-col { font-weight: bold; color: #666; background: #f5f5f5 !important; }
+
+        /* FAVORITES MODAL */
+        .fav-empty { text-align: center; padding: 40px; color: #999; }
+        .fav-list { display: flex; flex-direction: column; gap: 8px; }
+        .fav-item { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid #eee; border-radius: 3px; }
+        .fav-item-img { width: 60px; height: 45px; background: linear-gradient(135deg, #e8e8e8, #c8c8c8); border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .fav-item-info { flex: 1; }
+        .fav-item-title { font-weight: bold; font-size: 13px; color: #cc0000; }
+        .fav-item-price { font-size: 13px; color: #333; }
+        .fav-item-remove { background: none; border: none; color: #cc0000; cursor: pointer; font-size: 18px; }
+
+        /* TOAST */
+        .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+        .toast { background: #333; color: white; padding: 10px 16px; border-radius: 4px; font-size: 13px; display: flex; align-items: center; gap: 8px; animation: slideIn 0.3s ease; min-width: 220px; }
+        .toast-success { background: #28a745; }
+        .toast-error { background: #cc0000; }
+        .toast-info { background: #0077cc; }
+        @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* EMPTY STATE */
+        .empty-state { text-align: center; padding: 40px; color: #999; background: white; border: 1px solid #ddd; border-radius: 3px; }
+        .empty-state p { font-size: 14px; margin-top: 10px; }
+
+        /* FOOTER */
+        .footer { background: #333; color: #ccc; padding: 25px 20px; margin-top: 30px; font-size: 12px; }
+        .footer-grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 20px; }
+        .footer-col h4 { color: white; margin-bottom: 10px; font-size: 13px; }
+        .footer-col a { display: block; color: #aaa; text-decoration: none; margin-bottom: 5px; font-size: 12px; }
+        .footer-col a:hover { color: #cc0000; }
+        .footer-bottom { text-align: center; border-top: 1px solid #444; padding-top: 15px; }
+        .footer-bottom a { color: #cc0000; text-decoration: none; }
+
+        /* RESPONSIVE */
+        @media (max-width: 900px) {
+            .container { grid-template-columns: 1fr; }
+            .cars-grid { grid-template-columns: repeat(2, 1fr); }
+            .footer-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 600px) {
+            .car-item { grid-template-columns: 1fr; }
+            .car-img { width: 100%; height: 200px; }
+            .car-price-col { border-left: none; border-top: 1px solid #eee; flex-direction: row; align-items: center; }
+            .form-row, .form-row-3 { grid-template-columns: 1fr; }
+            .header-main { flex-wrap: wrap; }
+            .search-bar { order: 3; width: 100%; max-width: 100%; }
+            .cars-grid { grid-template-columns: 1fr; }
+            .footer-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- HEADER -->
+<div class="header">
+    <div class="header-top">
+        <span>🇲🇩 Platforma #1 de anunțuri auto din Moldova</span>
+        <span>📞 +373 XX XXX XXX &nbsp;|&nbsp; ✉️ contact@automd.md</span>
+    </div>
+    <div class="header-main">
+        <a class="logo" href="#">Auto<span>MD</span></a>
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="Caută mașina dorită... (ex: Honda Civic 2018)" onkeydown="if(event.key==='Enter') searchCars()">
+            <button onclick="searchCars()">🔍 Caută</button>
+        </div>
+        <div class="header-actions">
+            <button class="btn-favorites-header" onclick="openFavoritesModal()">❤️ Favorite (<span id="favCount">0</span>)</button>
+            <div id="userMenuWrap"></div>
+            <button class="btn-add-header" onclick="requireLogin()">+ Adaugă Anunț</button>
+        </div>
+    </div>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+    <a href="#" class="active">🚗 Autoturisme</a>
+    <a href="#">🚐 Microbuze</a>
+    <a href="#">🚛 Camioane</a>
+    <a href="#">🏍️ Moto</a>
+    <a href="#">🔧 Piese Auto</a>
+    <a href="#">📰 Știri Auto</a>
+    <a href="#">💡 Sfaturi Cumpărare</a>
+</div>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+    <span>🚗 <strong id="statTotal">0</strong> anunțuri active</span>
+    <span>🆕 <strong id="statToday">0</strong> adăugate azi</span>
+    <span>👁️ <strong id="statViews">1,247</strong> vizitatori online</span>
+    <span>⭐ <strong id="statFav">0</strong> în favorite</span>
+</div>
+
+<!-- MAIN -->
+<div class="container">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="sidebar-title">
+            🔍 Filtrare
+            <span class="filter-toggle" onclick="toggleSidebar()">▲ Ascunde</span>
+        </div>
+        <div id="sidebarContent">
+
+        <div class="filter-group">
+            <label>Marcă</label>
+            <select id="filterBrand" onchange="filterCars()">
+                <option value="">Toate mărcile</option>
+                <option>Audi</option><option>BMW</option><option>Chevrolet</option>
+                <option>Citroen</option><option>Dacia</option><option>Fiat</option>
+                <option>Ford</option><option>Honda</option><option>Hyundai</option>
+                <option>Kia</option><option>Mazda</option><option>Mercedes</option>
+                <option>Mitsubishi</option><option>Nissan</option><option>Opel</option>
+                <option>Peugeot</option><option>Renault</option><option>Skoda</option>
+                <option>Subaru</option><option>Suzuki</option><option>Toyota</option>
+                <option>Volkswagen</option><option>Volvo</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Model</label>
+            <input type="text" id="filterModel" placeholder="ex: Civic, Golf..." oninput="filterCars()">
+        </div>
+
+        <div class="filter-group">
+            <label>Preț (EUR)</label>
+            <div class="filter-row">
+                <input type="number" id="filterPriceMin" placeholder="De la" oninput="filterCars()">
+                <input type="number" id="filterPriceMax" placeholder="Până la" oninput="filterCars()">
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <label>An fabricație</label>
+            <div class="filter-row">
+                <input type="number" id="filterYearMin" placeholder="De la" oninput="filterCars()">
+                <input type="number" id="filterYearMax" placeholder="Până la" oninput="filterCars()">
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <label>Kilometraj (km)</label>
+            <div class="filter-row">
+                <input type="number" id="filterMileageMin" placeholder="De la" oninput="filterCars()">
+                <input type="number" id="filterMileageMax" placeholder="Până la" oninput="filterCars()">
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <label>Combustibil</label>
+            <select id="filterFuel" onchange="filterCars()">
+                <option value="">Toate</option>
+                <option value="petrol">Benzină</option>
+                <option value="diesel">Diesel</option>
+                <option value="electric">Electric</option>
+                <option value="hybrid">Hibrid</option>
+                <option value="lpg">GPL</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Transmisie</label>
+            <select id="filterTransmission" onchange="filterCars()">
+                <option value="">Toate</option>
+                <option value="manual">Manuală</option>
+                <option value="automatic">Automată</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Caroserie</label>
+            <select id="filterBody" onchange="filterCars()">
+                <option value="">Toate</option>
+                <option value="sedan">Sedan</option>
+                <option value="hatchback">Hatchback</option>
+                <option value="suv">SUV / Crossover</option>
+                <option value="combi">Combi / Break</option>
+                <option value="coupe">Coupe</option>
+                <option value="cabrio">Cabrio</option>
+                <option value="minivan">Minivan</option>
+                <option value="pickup">Pickup</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Culoare</label>
+            <select id="filterColor" onchange="filterCars()">
+                <option value="">Toate</option>
+                <option value="negru">Negru</option>
+                <option value="alb">Alb</option>
+                <option value="gri">Gri / Argintiu</option>
+                <option value="rosu">Roșu</option>
+                <option value="albastru">Albastru</option>
+                <option value="verde">Verde</option>
+                <option value="maro">Maro / Bej</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Locație</label>
+            <select id="filterCity" onchange="filterCars()">
+                <option value="">Toată Moldova</option>
+                <option value="Chișinău">Chișinău</option>
+                <option value="Bălți">Bălți</option>
+                <option value="Cahul">Cahul</option>
+                <option value="Orhei">Orhei</option>
+                <option value="Soroca">Soroca</option>
+                <option value="Ungheni">Ungheni</option>
+                <option value="Comrat">Comrat</option>
+                <option value="Tiraspol">Tiraspol</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label>Stare</label>
+            <select id="filterCondition" onchange="filterCars()">
+                <option value="">Toate</option>
+                <option value="new">Nou</option>
+                <option value="used">Rulat</option>
+                <option value="damaged">Avariat</option>
+            </select>
+        </div>
+
+        <button class="btn-filter" onclick="filterCars()">🔍 Aplică filtrele</button>
+        <button class="btn-reset" onclick="resetFilters()">✖ Resetează toate filtrele</button>
+        </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+        <div class="content-header">
+            <h2>Autoturisme de vânzare — <span class="count" id="carCount">0</span> anunțuri</h2>
+            <div class="header-controls">
+                <select id="sortSelect" onchange="sortCars(this.value)" style="padding:6px 8px;border:1px solid #ddd;font-size:12px;border-radius:3px;">
+                    <option value="newest">Cele mai noi</option>
+                    <option value="price_asc">Preț ↑</option>
+                    <option value="price_desc">Preț ↓</option>
+                    <option value="year_desc">An ↓ (mai nou)</option>
+                    <option value="year_asc">An ↑ (mai vechi)</option>
+                    <option value="mileage_asc">Km ↑</option>
+                </select>
+                <div class="view-toggle">
+                    <button class="view-btn active" id="btnListView" onclick="setView('list')" title="Listă">☰</button>
+                    <button class="view-btn" id="btnGridView" onclick="setView('grid')" title="Grilă">⊞</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="activeFiltersBar" class="active-filters"></div>
+        <div id="alertBox"></div>
+        <div id="carsContainer">
+            <div class="empty-state">
+                <div style="font-size:50px">🚗</div>
+                <p>Se încarcă anunțurile...</p>
+            </div>
+        </div>
+        <div id="paginationContainer" class="pagination"></div>
+    </div>
+</div>
+
+<!-- COMPARE BAR -->
+<div class="compare-bar" id="compareBar">
+    <div>
+        <strong>⚖️ Comparare:</strong>
+        <span id="compareCount">0</span>/3 mașini selectate
+    </div>
+    <div class="compare-items" id="compareItems"></div>
+    <div>
+        <button class="btn-compare" id="btnCompare" onclick="openCompareModal()" disabled>Compară acum</button>
+        <button style="background:#555;color:white;border:none;padding:8px 12px;border-radius:3px;cursor:pointer;margin-left:8px;" onclick="clearCompare()">✕ Anulează</button>
+    </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+    <div class="footer-grid">
+        <div class="footer-col">
+            <h4>🚗 AutoMD</h4>
+            <p style="font-size:12px;color:#aaa;line-height:1.6;">Platforma #1 de anunțuri auto din Moldova. Cumpără și vinde mașini rapid și sigur.</p>
+        </div>
+        <div class="footer-col">
+            <h4>Categorii</h4>
+            <a href="#">Autoturisme</a>
+            <a href="#">Microbuze</a>
+            <a href="#">Camioane</a>
+            <a href="#">Motociclete</a>
+            <a href="#">Piese Auto</a>
+        </div>
+        <div class="footer-col">
+            <h4>Informații</h4>
+            <a href="#">Cum să vinzi</a>
+            <a href="#">Cum să cumperi</a>
+            <a href="#">Sfaturi utile</a>
+            <a href="#">Verificare VIN</a>
+            <a href="#">Calculator credit</a>
+        </div>
+        <div class="footer-col">
+            <h4>Contact</h4>
+            <a href="#">📞 +373 XX XXX XXX</a>
+            <a href="#">✉️ contact@automd.md</a>
+            <a href="#">📍 Chișinău, Moldova</a>
+            <a href="#">Facebook</a>
+            <a href="#">Instagram</a>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>© 2024 AutoMD — Platforma de anunțuri auto din Moldova &nbsp;|&nbsp;
+        <a href="#">Despre noi</a> | <a href="#">Termeni</a> | <a href="#">Confidențialitate</a></p>
+    </div>
+</div>
+
+<!-- MODAL ADAUGĂ ANUNȚ -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>📝 Adaugă Anunț Auto</h3>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div id="modalAlert"></div>
+            <div class="modal-tabs">
+                <div class="modal-tab active" onclick="switchTab('tab-basic', this)">📋 Informații de bază</div>
+                <div class="modal-tab" onclick="switchTab('tab-tech', this)">⚙️ Tehnic</div>
+                <div class="modal-tab" onclick="switchTab('tab-extra', this)">✨ Extra</div>
+            </div>
+
+            <form id="addCarForm" onsubmit="submitCar(event)">
+                <!-- TAB 1: BASIC -->
+                <div class="tab-content active" id="tab-basic">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Marcă *</label>
+                            <select id="brand" required>
+                                <option value="">Selectează marca...</option>
+                                <option>Audi</option><option>BMW</option><option>Chevrolet</option>
+                                <option>Citroen</option><option>Dacia</option><option>Fiat</option>
+                                <option>Ford</option><option>Honda</option><option>Hyundai</option>
+                                <option>Kia</option><option>Mazda</option><option>Mercedes</option>
+                                <option>Mitsubishi</option><option>Nissan</option><option>Opel</option>
+                                <option>Peugeot</option><option>Renault</option><option>Skoda</option>
+                                <option>Subaru</option><option>Suzuki</option><option>Toyota</option>
+                                <option>Volkswagen</option><option>Volvo</option><option>Altă marcă</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Model *</label>
+                            <input type="text" id="model" required placeholder="ex: Civic, Golf, Corolla...">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Descriere *</label>
+                        <textarea id="description" required placeholder="Descrieți starea mașinii, dotările, istoricul, motivul vânzării..." oninput="updateCharCount(this, 'descCount', 5000)"></textarea>
+                        <div class="char-count"><span id="descCount">0</span>/5000 caractere</div>
+                    </div>
+                    <div class="form-group">
+                        <label>📷 Fotografii mașină (max 8)</label>
+                        <div id="imageUploadArea" style="border:2px dashed #ddd;border-radius:4px;padding:18px;text-align:center;cursor:pointer;transition:border-color 0.2s;" onclick="document.getElementById('carImages').click()" ondragover="dragOver(event)" ondrop="dropImages(event)">
+                            <div style="font-size:30px;">📷</div>
+                            <div style="font-size:13px;color:#666;margin-top:4px;">Trage fotografiile aici sau <span style="color:#cc0000;font-weight:bold;">apasă pentru a selecta</span></div>
+                            <div style="font-size:11px;color:#999;margin-top:2px;">JPG, PNG, WEBP — max 5MB per imagine</div>
+                        </div>
+                        <input type="file" id="carImages" accept="image/*" multiple style="display:none" onchange="handleImageUpload(this.files)">
+                        <div id="imagePreviewGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px;"></div>
+                        <div style="font-size:11px;color:#999;margin-top:3px;"><span id="imageCount">0</span>/8 fotografii selectate</div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Preț (EUR) *</label>
+                            <input type="number" id="price" required placeholder="ex: 5000" min="1">
+                            <div class="form-hint" id="priceHintMDL"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>Negociabil</label>
+                            <select id="negotiable">
+                                <option value="yes">Da, prețul e negociabil</option>
+                                <option value="no">Nu, prețul e fix</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Locație</label>
+                            <select id="city">
+                                <option value="">Selectează orașul...</option>
+                                <option>Chișinău</option><option>Bălți</option><option>Cahul</option>
+                                <option>Orhei</option><option>Soroca</option><option>Ungheni</option>
+                                <option>Comrat</option><option>Tiraspol</option><option>Alt oraș</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Stare</label>
+                            <select id="condition">
+                                <option value="">Selectează...</option>
+                                <option value="new">Nou (0 km)</option>
+                                <option value="used">Rulat</option>
+                                <option value="damaged">Avariat</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: TECH -->
+                <div class="tab-content" id="tab-tech">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>An fabricație</label>
+                            <input type="number" id="year" placeholder="ex: 2018" min="1900" max="2026">
+                        </div>
+                        <div class="form-group">
+                            <label>Kilometraj (km)</label>
+                            <input type="number" id="mileage" placeholder="ex: 150000" min="0">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Combustibil</label>
+                            <select id="fuelType">
+                                <option value="">Selectează...</option>
+                                <option value="petrol">Benzină</option>
+                                <option value="diesel">Diesel</option>
+                                <option value="electric">Electric</option>
+                                <option value="hybrid">Hibrid</option>
+                                <option value="lpg">GPL</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Transmisie</label>
+                            <select id="transmission">
+                                <option value="">Selectează...</option>
+                                <option value="manual">Manuală</option>
+                                <option value="automatic">Automată</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Caroserie</label>
+                            <select id="bodyType">
+                                <option value="">Selectează...</option>
+                                <option value="sedan">Sedan</option>
+                                <option value="hatchback">Hatchback</option>
+                                <option value="suv">SUV / Crossover</option>
+                                <option value="combi">Combi / Break</option>
+                                <option value="coupe">Coupe</option>
+                                <option value="cabrio">Cabrio</option>
+                                <option value="minivan">Minivan</option>
+                                <option value="pickup">Pickup</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Culoare</label>
+                            <input type="text" id="color" placeholder="ex: Negru, Alb, Gri...">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Capacitate motor (cm³)</label>
+                            <input type="number" id="engineSize" placeholder="ex: 1600" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label>Putere (CP)</label>
+                            <input type="number" id="horsepower" placeholder="ex: 110" min="0">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Tracțiune</label>
+                            <select id="driveType">
+                                <option value="">Selectează...</option>
+                                <option value="fwd">Față (FWD)</option>
+                                <option value="rwd">Spate (RWD)</option>
+                                <option value="awd">Integrală (AWD/4x4)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Nr. uși</label>
+                            <select id="doors">
+                                <option value="">Selectează...</option>
+                                <option value="2">2 uși</option>
+                                <option value="3">3 uși</option>
+                                <option value="4">4 uși</option>
+                                <option value="5">5 uși</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: EXTRA -->
+                <div class="tab-content" id="tab-extra">
+                    <div class="form-group">
+                        <label>Dotări și opțiuni</label>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">
+                            <label style="font-weight:normal;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="opt_ac"> Aer condiționat</label>
+                            <label style="font-weight:normal;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="opt_nav"> Navigație GPS</label>
+                            <label style="font-weight:normal;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="opt_leather"> Scaune piele</label>
+                            <label style="font-weight:normal;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="opt_sunroof"> Trapa / Panoramic</label>
+                            <label style="font-weight:normal;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="opt_camera"> Camera spate</label>
+                            <label style="font-weight:normal;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="opt_sensors"> Senzori parcare</label>
+                            <label style="font-weight:normal;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="opt_cruise"> Cruise control</label>
+                            <label style="font-weight:normal;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="opt_heated"> Scaune încălzite</label>
+                            <label style="font-weight:normal;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="opt_xenon"> Faruri Xenon/LED</label>
+                            <label style="font-weight:normal;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="opt_alloy"> Jante aliaj</label>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Număr proprietari anteriori</label>
+                            <select id="owners">
+                                <option value="">Necunoscut</option>
+                                <option value="1">1 proprietar</option>
+                                <option value="2">2 proprietari</option>
+                                <option value="3">3+ proprietari</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Inspecție tehnică până la</label>
+                            <input type="month" id="techInspection">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Telefon de contact</label>
+                        <input type="tel" id="phone" placeholder="ex: +373 XX XXX XXX">
+                    </div>
+                    <div class="form-group">
+                        <label>Nume vânzător</label>
+                        <input type="text" id="sellerName" placeholder="ex: Ion Popescu">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit" style="margin-top:10px;">📤 Publică Anunțul</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DETALII MAȘINĂ -->
+<div class="modal-overlay" id="detailModalOverlay" onclick="closeDetailModalOutside(event)">
+    <div class="modal detail-modal">
+        <div class="modal-header">
+            <h3 id="detailTitle">Detalii anunț</h3>
+            <button class="modal-close" onclick="closeDetailModal()">✕</button>
+        </div>
+        <div class="modal-body" id="detailBody"></div>
+    </div>
+</div>
+
+<!-- MODAL COMPARARE -->
+<div class="modal-overlay" id="compareModalOverlay" onclick="if(event.target===this)closeCompareModal()">
+    <div class="modal" style="max-width:900px;">
+        <div class="modal-header">
+            <h3>⚖️ Comparare mașini</h3>
+            <button class="modal-close" onclick="closeCompareModal()">✕</button>
+        </div>
+        <div class="modal-body" id="compareBody"></div>
+    </div>
+</div>
+
+<!-- MODAL FAVORITE -->
+<div class="modal-overlay" id="favModalOverlay" onclick="if(event.target===this)closeFavoritesModal()">
+    <div class="modal" style="max-width:600px;">
+        <div class="modal-header">
+            <h3>❤️ Anunțuri Favorite</h3>
+            <button class="modal-close" onclick="closeFavoritesModal()">✕</button>
+        </div>
+        <div class="modal-body" id="favBody"></div>
+    </div>
+</div>
+
+<script>
+const API_URL = 'http://localhost:3002/api';
+const EUR_TO_MDL = 19.5;
+let allCars = [];
+let filteredCars = [];
+let currentView = 'list';
+let currentPage = 1;
+const PAGE_SIZE = 10;
+let favorites = JSON.parse(localStorage.getItem('automd_favorites') || '[]');
+let compareList = [];
+let sidebarVisible = true;
+
+// ─── IMAGE UPLOAD ─────────────────────────────────────────────────────────────
+let uploadedImages = []; // array of base64 strings
+
+function dragOver(e) {
+    e.preventDefault();
+    document.getElementById('imageUploadArea').style.borderColor = '#cc0000';
+}
+
+function dropImages(e) {
+    e.preventDefault();
+    document.getElementById('imageUploadArea').style.borderColor = '#ddd';
+    handleImageUpload(e.dataTransfer.files);
+}
+
+function handleImageUpload(files) {
+    const remaining = 8 - uploadedImages.length;
+    const toProcess = Math.min(files.length, remaining);
+    if (toProcess === 0) { showToast('⚠️ Ai atins limita de 8 fotografii', 'error'); return; }
+    let processed = 0;
+    Array.from(files).slice(0, toProcess).forEach(file => {
+        if (file.size > 5 * 1024 * 1024) { showToast(`⚠️ ${file.name} depășește 5MB`, 'error'); return; }
+        if (!file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            uploadedImages.push(e.target.result);
+            processed++;
+            if (processed === toProcess) renderImagePreviews();
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+function renderImagePreviews() {
+    document.getElementById('imageCount').textContent = uploadedImages.length;
+    document.getElementById('imagePreviewGrid').innerHTML = uploadedImages.map((src, i) => `
+        <div style="position:relative;border-radius:3px;overflow:hidden;border:1px solid #ddd;">
+            <img src="${src}" style="width:100%;height:70px;object-fit:cover;display:block;">
+            ${i === 0 ? '<div style="position:absolute;top:2px;left:2px;background:#cc0000;color:white;font-size:9px;padding:1px 5px;border-radius:2px;">MAIN</div>' : ''}
+            <button onclick="removeImage(${i})" style="position:absolute;top:2px;right:2px;background:rgba(0,0,0,0.6);color:white;border:none;border-radius:50%;width:18px;height:18px;cursor:pointer;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;">×</button>
+        </div>`).join('');
+    const area = document.getElementById('imageUploadArea');
+    area.style.borderColor = uploadedImages.length > 0 ? '#28a745' : '#ddd';
+}
+
+function removeImage(idx) {
+    uploadedImages.splice(idx, 1);
+    renderImagePreviews();
+}
+
+// ─── AUTH / USER SESSION ──────────────────────────────────────────────────────
+function getCurrentUser() {
+    const u = localStorage.getItem('automd_current_user');
+    return u ? JSON.parse(u) : null;
+}
+
+function requireLogin() {
+    const user = getCurrentUser();
+    if (!user) {
+        if (confirm('Trebuie să fii autentificat pentru a adăuga un anunț.\nMergi la pagina de autentificare?')) {
+            window.location.href = 'auth.html';
+        }
+        return;
+    }
+    openModal();
+}
+
+function logout() {
+    localStorage.removeItem('automd_current_user');
+    renderUserMenu();
+    showToast('👋 Ai ieșit din cont', 'info');
+}
+
+function renderUserMenu() {
+    const user = getCurrentUser();
+    const wrap = document.getElementById('userMenuWrap');
+    if (!wrap) return;
+    if (user) {
+        const avatarHtml = user.avatar
+            ? `<img src="${user.avatar}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid white;">`
+            : `<span style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.3);display:inline-flex;align-items:center;justify-content:center;font-size:14px;">👤</span>`;
+        wrap.innerHTML = `
+            <div style="position:relative;display:inline-block;">
+                <button onclick="toggleUserDropdown()" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.4);color:white;padding:5px 10px;border-radius:3px;cursor:pointer;display:flex;align-items:center;gap:7px;font-size:13px;">
+                    ${avatarHtml} ${user.name.split(' ')[0]} ▾
+                </button>
+                <div id="userDropdown" style="display:none;position:absolute;right:0;top:calc(100% + 5px);background:white;border:1px solid #ddd;border-radius:3px;min-width:180px;box-shadow:0 4px 12px rgba(0,0,0,0.15);z-index:999;">
+                    <div style="padding:12px 15px;border-bottom:1px solid #eee;">
+                        <div style="font-weight:bold;font-size:13px;color:#333;">${user.name}</div>
+                        <div style="font-size:11px;color:#999;">${user.email}</div>
+                    </div>
+                    <a onclick="closeUserDropdown()" href="#" style="display:block;padding:9px 15px;font-size:13px;color:#333;text-decoration:none;border-bottom:1px solid #eee;" onmouseover="this.style.background='#f5f5f5'" onmouseout="this.style.background=''">📋 Anunțurile mele</a>
+                    <a onclick="closeUserDropdown();openFavoritesModal()" href="#" style="display:block;padding:9px 15px;font-size:13px;color:#333;text-decoration:none;border-bottom:1px solid #eee;" onmouseover="this.style.background='#f5f5f5'" onmouseout="this.style.background=''">❤️ Favorite</a>
+                    <a onclick="logout()" href="#" style="display:block;padding:9px 15px;font-size:13px;color:#cc0000;text-decoration:none;" onmouseover="this.style.background='#fff8f8'" onmouseout="this.style.background=''">🚪 Ieși din cont</a>
+                </div>
+            </div>`;
+    } else {
+        wrap.innerHTML = `<a href="auth.html" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.4);color:white;padding:7px 14px;border-radius:3px;font-size:13px;text-decoration:none;font-weight:bold;">🔑 Autentificare</a>`;
+    }
+}
+
+function toggleUserDropdown() {
+    const d = document.getElementById('userDropdown');
+    if (d) d.style.display = d.style.display === 'none' ? 'block' : 'none';
+}
+
+function closeUserDropdown() {
+    const d = document.getElementById('userDropdown');
+    if (d) d.style.display = 'none';
+}
+
+document.addEventListener('click', e => {
+    const wrap = document.getElementById('userMenuWrap');
+    if (wrap && !wrap.contains(e.target)) closeUserDropdown();
+});
+
+// init user menu on load
+document.addEventListener('DOMContentLoaded', () => { renderUserMenu(); updateFavCount(); loadCars(); });
+
+
+// ─── LOAD & RENDER ───────────────────────────────────────────────────────────
+async function loadCars() {
+    try {
+        const res = await fetch(`${API_URL}/cars?limit=200`);
+        const data = await res.json();
+        allCars = data.data || [];
+        filteredCars = [...allCars];
+        updateStats();
+        renderCars();
+    } catch (e) {
+        document.getElementById('carsContainer').innerHTML = `
+            <div class="empty-state"><div style="font-size:50px">⚠️</div>
+            <p>Eroare la conectare. Verifică că serverul rulează pe portul 3002.</p></div>`;
+    }
+}
+
+function updateStats() {
+    document.getElementById('statTotal').textContent = allCars.length;
+    const today = new Date().toDateString();
+    const todayCount = allCars.filter(c => new Date(c.createdAt).toDateString() === today).length;
+    document.getElementById('statToday').textContent = todayCount;
+    document.getElementById('statFav').textContent = favorites.length;
+}
+
+function renderCars() {
+    document.getElementById('carCount').textContent = filteredCars.length;
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const pageCars = filteredCars.slice(start, start + PAGE_SIZE);
+
+    if (filteredCars.length === 0) {
+        document.getElementById('carsContainer').innerHTML = `
+            <div class="empty-state"><div style="font-size:50px">🔍</div>
+            <p>Niciun anunț nu corespunde filtrelor selectate.</p>
+            <button onclick="resetFilters()" style="margin-top:10px;background:#cc0000;color:white;border:none;padding:8px 16px;border-radius:3px;cursor:pointer;">Resetează filtrele</button></div>`;
+        document.getElementById('paginationContainer').innerHTML = '';
+        return;
+    }
+
+    if (currentView === 'grid') {
+        document.getElementById('carsContainer').innerHTML = `<div class="cars-grid">${pageCars.map(carGridHTML).join('')}</div>`;
+    } else {
+        document.getElementById('carsContainer').innerHTML = pageCars.map(carListHTML).join('');
+    }
+    renderPagination();
+}
+
+function carListHTML(car) {
+    const c = car.characteristics || {};
+    const isFav = favorites.includes(car.id);
+    const isNew = (Date.now() - new Date(car.createdAt)) < 86400000;
+    const inCompare = compareList.find(x => x.id === car.id);
+    const mdlPrice = Math.round(car.price * EUR_TO_MDL).toLocaleString();
+    const opts = getOptions(c);
+    return `
+    <div class="car-item" id="car-${car.id}">
+        <div class="car-img" onclick="openDetailModal('${car.id}')">
+            ${c.images && c.images[0] ? `<img src="${c.images[0]}" style="width:100%;height:100%;object-fit:cover;">` : '🚗'}
+            ${isNew ? '<span class="badge badge-new">NOU</span>' : ''}
+            ${c.condition === 'damaged' ? '<span class="badge" style="background:#ff6600">AVARIAT</span>' : ''}
+            <span class="car-img-label">${c.images ? `📷 ${c.images.length} foto` : '📷 Fără foto'}</span>
+        </div>
+        <div class="car-info">
+            <div class="car-title" onclick="openDetailModal('${car.id}')">${c.brand || ''} ${c.model || ''} ${c.year || ''}</div>
+            <div class="car-subtitle">${c.city ? '📍 ' + c.city : ''} ${c.bodyType ? '• ' + bodyLabel(c.bodyType) : ''}</div>
+            <div class="car-desc">${car.description}</div>
+            <div class="car-specs">
+                ${c.mileage != null ? `<span class="spec"><span class="spec-icon">📍</span>${c.mileage.toLocaleString()} km</span>` : ''}
+                ${c.fuelType ? `<span class="spec"><span class="spec-icon">⛽</span>${fuelLabel(c.fuelType)}</span>` : ''}
+                ${c.transmission ? `<span class="spec"><span class="spec-icon">⚙️</span>${transLabel(c.transmission)}</span>` : ''}
+                ${c.engineSize ? `<span class="spec"><span class="spec-icon">🔧</span>${c.engineSize} cm³</span>` : ''}
+                ${c.horsepower ? `<span class="spec"><span class="spec-icon">💪</span>${c.horsepower} CP</span>` : ''}
+                ${c.color ? `<span class="spec"><span class="spec-icon">🎨</span>${c.color}</span>` : ''}
+            </div>
+            ${opts.length ? `<div class="car-tags">${opts.map(o=>`<span class="car-tag">${o}</span>`).join('')}</div>` : ''}
+        </div>
+        <div class="car-price-col">
+            <div>
+                <div class="car-price">${car.price.toLocaleString()} €</div>
+                <div class="car-price-mdl">≈ ${mdlPrice} MDL</div>
+                <div style="font-size:11px;color:#999;margin-top:2px;">${c.negotiable === 'no' ? '🔒 Preț fix' : '🤝 Negociabil'}</div>
+            </div>
+            <div>
+                ${c.city ? `<div class="car-location">📍 ${c.city}</div>` : ''}
+                <div class="car-date">${new Date(car.createdAt).toLocaleDateString('ro-MD')}</div>
+                <button class="btn-contact" onclick="showContact('${car.id}')">📞 Contact</button>
+                <button onclick="toggleCompare('${car.id}')" style="width:100%;margin-top:4px;background:${inCompare?'#333':'#f5f5f5'};color:${inCompare?'white':'#555'};border:1px solid #ddd;padding:6px;border-radius:3px;cursor:pointer;font-size:11px;">
+                    ${inCompare ? '✓ În comparare' : '⚖️ Compară'}
+                </button>
+            </div>
+        </div>
+        <button class="btn-fav ${isFav ? 'active' : ''}" onclick="toggleFavorite('${car.id}')" title="${isFav ? 'Elimină din favorite' : 'Adaugă la favorite'}">${isFav ? '❤️' : '🤍'}</button>
+    </div>`;
+}
+
+function carGridHTML(car) {
+    const c = car.characteristics || {};
+    const isFav = favorites.includes(car.id);
+    const isNew = (Date.now() - new Date(car.createdAt)) < 86400000;
+    return `
+    <div class="car-item-grid">
+        <div class="car-img-grid" onclick="openDetailModal('${car.id}')">
+            ${c.images && c.images[0] ? `<img src="${c.images[0]}" style="width:100%;height:100%;object-fit:cover;">` : '🚗'}
+            ${isNew ? '<span class="badge badge-new">NOU</span>' : ''}
+        </div>
+        <div class="car-info-grid">
+            <div class="car-title-grid" onclick="openDetailModal('${car.id}')">${c.brand || ''} ${c.model || ''} ${c.year || ''}</div>
+            <div class="car-price-grid">${car.price.toLocaleString()} €</div>
+            <div class="car-specs-grid">
+                ${c.mileage != null ? `<span>📍 ${c.mileage.toLocaleString()} km</span>` : ''}
+                ${c.fuelType ? `<span>⛽ ${fuelLabel(c.fuelType)}</span>` : ''}
+                ${c.transmission ? `<span>⚙️ ${transLabel(c.transmission)}</span>` : ''}
+            </div>
+        </div>
+        <div class="grid-footer">
+            <span style="font-size:11px;color:#999;">${new Date(car.createdAt).toLocaleDateString('ro-MD')}</span>
+            <button class="btn-fav ${isFav ? 'active' : ''}" style="position:static;" onclick="toggleFavorite('${car.id}')">${isFav ? '❤️' : '🤍'}</button>
+        </div>
+    </div>`;
+}
+
+function getOptions(c) {
+    const opts = [];
+    if (c.opt_ac) opts.push('❄️ AC');
+    if (c.opt_nav) opts.push('🗺️ GPS');
+    if (c.opt_leather) opts.push('🪑 Piele');
+    if (c.opt_sunroof) opts.push('☀️ Trapă');
+    if (c.opt_camera) opts.push('📷 Camera');
+    if (c.opt_sensors) opts.push('🅿️ Senzori');
+    if (c.opt_cruise) opts.push('🚀 Cruise');
+    if (c.opt_heated) opts.push('🔥 Încălzite');
+    if (c.opt_xenon) opts.push('💡 Xenon');
+    if (c.opt_alloy) opts.push('🔘 Jante');
+    return opts;
+}
+</script>
+
+<script>
+// ─── PAGINATION ───────────────────────────────────────────────────────────────
+function renderPagination() {
+    const total = Math.ceil(filteredCars.length / PAGE_SIZE);
+    if (total <= 1) { document.getElementById('paginationContainer').innerHTML = ''; return; }
+    let html = `<button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>◀</button>`;
+    for (let i = 1; i <= total; i++) {
+        if (i === 1 || i === total || Math.abs(i - currentPage) <= 2) {
+            html += `<button class="page-btn ${i===currentPage?'active':''}" onclick="goPage(${i})">${i}</button>`;
+        } else if (Math.abs(i - currentPage) === 3) {
+            html += `<span style="padding:7px 5px;color:#999;">...</span>`;
+        }
+    }
+    html += `<button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===total?'disabled':''}>▶</button>`;
+    document.getElementById('paginationContainer').innerHTML = html;
+}
+
+function goPage(p) {
+    const total = Math.ceil(filteredCars.length / PAGE_SIZE);
+    if (p < 1 || p > total) return;
+    currentPage = p;
+    renderCars();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── FILTER & SORT ────────────────────────────────────────────────────────────
+function filterCars() {
+    const brand = document.getElementById('filterBrand').value.toLowerCase();
+    const model = document.getElementById('filterModel').value.toLowerCase();
+    const priceMin = parseFloat(document.getElementById('filterPriceMin').value) || 0;
+    const priceMax = parseFloat(document.getElementById('filterPriceMax').value) || Infinity;
+    const yearMin = parseInt(document.getElementById('filterYearMin').value) || 0;
+    const yearMax = parseInt(document.getElementById('filterYearMax').value) || Infinity;
+    const mileageMin = parseInt(document.getElementById('filterMileageMin').value) || 0;
+    const mileageMax = parseInt(document.getElementById('filterMileageMax').value) || Infinity;
+    const fuel = document.getElementById('filterFuel').value;
+    const trans = document.getElementById('filterTransmission').value;
+    const body = document.getElementById('filterBody').value;
+    const color = document.getElementById('filterColor').value.toLowerCase();
+    const city = document.getElementById('filterCity').value;
+    const condition = document.getElementById('filterCondition').value;
+
+    filteredCars = allCars.filter(car => {
+        const c = car.characteristics || {};
+        return (!brand || (c.brand || '').toLowerCase().includes(brand)) &&
+               (!model || (c.model || '').toLowerCase().includes(model)) &&
+               car.price >= priceMin && car.price <= priceMax &&
+               (!c.year || (c.year >= yearMin && c.year <= yearMax)) &&
+               (c.mileage == null || (c.mileage >= mileageMin && c.mileage <= mileageMax)) &&
+               (!fuel || c.fuelType === fuel) &&
+               (!trans || c.transmission === trans) &&
+               (!body || c.bodyType === body) &&
+               (!color || (c.color || '').toLowerCase().includes(color)) &&
+               (!city || c.city === city) &&
+               (!condition || c.condition === condition);
+    });
+
+    currentPage = 1;
+    sortCars(document.getElementById('sortSelect').value, false);
+    renderActiveFilters();
+    renderCars();
+}
+
+function renderActiveFilters() {
+    const tags = [];
+    const brand = document.getElementById('filterBrand').value;
+    const model = document.getElementById('filterModel').value;
+    const fuel = document.getElementById('filterFuel').value;
+    const trans = document.getElementById('filterTransmission').value;
+    const body = document.getElementById('filterBody').value;
+    const city = document.getElementById('filterCity').value;
+    const priceMin = document.getElementById('filterPriceMin').value;
+    const priceMax = document.getElementById('filterPriceMax').value;
+
+    if (brand) tags.push({ label: `Marcă: ${brand}`, clear: () => { document.getElementById('filterBrand').value = ''; filterCars(); } });
+    if (model) tags.push({ label: `Model: ${model}`, clear: () => { document.getElementById('filterModel').value = ''; filterCars(); } });
+    if (fuel) tags.push({ label: fuelLabel(fuel), clear: () => { document.getElementById('filterFuel').value = ''; filterCars(); } });
+    if (trans) tags.push({ label: transLabel(trans), clear: () => { document.getElementById('filterTransmission').value = ''; filterCars(); } });
+    if (body) tags.push({ label: bodyLabel(body), clear: () => { document.getElementById('filterBody').value = ''; filterCars(); } });
+    if (city) tags.push({ label: `📍 ${city}`, clear: () => { document.getElementById('filterCity').value = ''; filterCars(); } });
+    if (priceMin || priceMax) tags.push({ label: `${priceMin||'0'} - ${priceMax||'∞'} €`, clear: () => { document.getElementById('filterPriceMin').value=''; document.getElementById('filterPriceMax').value=''; filterCars(); } });
+
+    const bar = document.getElementById('activeFiltersBar');
+    if (tags.length === 0) { bar.innerHTML = ''; return; }
+    bar.innerHTML = tags.map((t, i) => `<span class="filter-tag">${t.label} <button onclick="clearTag(${i})">×</button></span>`).join('');
+    window._filterTagClears = tags.map(t => t.clear);
+}
+
+function clearTag(i) { window._filterTagClears[i](); }
+
+function searchCars() {
+    const q = document.getElementById('searchInput').value.toLowerCase().trim();
+    if (!q) { filteredCars = [...allCars]; renderCars(); return; }
+    filteredCars = allCars.filter(car => {
+        const c = car.characteristics || {};
+        return (c.brand||'').toLowerCase().includes(q) ||
+               (c.model||'').toLowerCase().includes(q) ||
+               (car.description||'').toLowerCase().includes(q) ||
+               (c.color||'').toLowerCase().includes(q) ||
+               (c.city||'').toLowerCase().includes(q);
+    });
+    currentPage = 1;
+    renderCars();
+    showToast(`🔍 ${filteredCars.length} rezultate pentru "${q}"`, 'info');
+}
+
+function sortCars(val, rerender = true) {
+    if (val === 'price_asc') filteredCars.sort((a,b) => a.price - b.price);
+    else if (val === 'price_desc') filteredCars.sort((a,b) => b.price - a.price);
+    else if (val === 'year_desc') filteredCars.sort((a,b) => (b.characteristics?.year||0) - (a.characteristics?.year||0));
+    else if (val === 'year_asc') filteredCars.sort((a,b) => (a.characteristics?.year||0) - (b.characteristics?.year||0));
+    else if (val === 'mileage_asc') filteredCars.sort((a,b) => (a.characteristics?.mileage||0) - (b.characteristics?.mileage||0));
+    else filteredCars.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+    if (rerender) { currentPage = 1; renderCars(); }
+}
+
+function resetFilters() {
+    ['filterBrand','filterFuel','filterTransmission','filterBody','filterColor','filterCity','filterCondition'].forEach(id => document.getElementById(id).value = '');
+    ['filterModel','filterPriceMin','filterPriceMax','filterYearMin','filterYearMax','filterMileageMin','filterMileageMax'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('searchInput').value = '';
+    filteredCars = [...allCars];
+    currentPage = 1;
+    document.getElementById('activeFiltersBar').innerHTML = '';
+    renderCars();
+    showToast('✖ Filtrele au fost resetate', 'info');
+}
+
+function setView(v) {
+    currentView = v;
+    document.getElementById('btnListView').classList.toggle('active', v === 'list');
+    document.getElementById('btnGridView').classList.toggle('active', v === 'grid');
+    renderCars();
+}
+
+function toggleSidebar() {
+    sidebarVisible = !sidebarVisible;
+    document.getElementById('sidebarContent').style.display = sidebarVisible ? '' : 'none';
+    document.querySelector('.filter-toggle').textContent = sidebarVisible ? '▲ Ascunde' : '▼ Arată';
+}
+
+// ─── FAVORITES ────────────────────────────────────────────────────────────────
+function toggleFavorite(id) {
+    const idx = favorites.indexOf(id);
+    if (idx === -1) {
+        favorites.push(id);
+        showToast('❤️ Adăugat la favorite!', 'success');
+    } else {
+        favorites.splice(idx, 1);
+        showToast('🤍 Eliminat din favorite', 'info');
+    }
+    localStorage.setItem('automd_favorites', JSON.stringify(favorites));
+    updateFavCount();
+    renderCars();
+}
+
+function updateFavCount() {
+    document.getElementById('favCount').textContent = favorites.length;
+    const el = document.getElementById('statFav');
+    if (el) el.textContent = favorites.length;
+}
+
+function openFavoritesModal() {
+    const favCars = allCars.filter(c => favorites.includes(c.id));
+    const body = document.getElementById('favBody');
+    if (favCars.length === 0) {
+        body.innerHTML = `<div class="fav-empty"><div style="font-size:50px">🤍</div><p>Nu ai niciun anunț la favorite.</p></div>`;
+    } else {
+        body.innerHTML = `<div class="fav-list">${favCars.map(car => `
+            <div class="fav-item">
+                <div class="fav-item-img">🚗</div>
+                <div class="fav-item-info">
+                    <div class="fav-item-title">${car.characteristics?.brand||''} ${car.characteristics?.model||''} ${car.characteristics?.year||''}</div>
+                    <div class="fav-item-price">${car.price.toLocaleString()} € &nbsp;|&nbsp; ${car.characteristics?.city||'—'}</div>
+                </div>
+                <button class="fav-item-remove" onclick="toggleFavorite('${car.id}');openFavoritesModal();" title="Elimină">🗑️</button>
+                <button onclick="closeFavoritesModal();openDetailModal('${car.id}')" style="background:#cc0000;color:white;border:none;padding:6px 12px;border-radius:3px;cursor:pointer;font-size:12px;">Vezi</button>
+            </div>`).join('')}</div>`;
+    }
+    document.getElementById('favModalOverlay').classList.add('active');
+}
+
+function closeFavoritesModal() { document.getElementById('favModalOverlay').classList.remove('active'); }
+</script>
+
+<script>
+// ─── COMPARE ──────────────────────────────────────────────────────────────────
+function toggleCompare(id) {
+    const car = allCars.find(c => c.id === id);
+    if (!car) return;
+    const idx = compareList.findIndex(c => c.id === id);
+    if (idx !== -1) {
+        compareList.splice(idx, 1);
+    } else {
+        if (compareList.length >= 3) { showToast('⚠️ Poți compara maxim 3 mașini!', 'error'); return; }
+        compareList.push(car);
+    }
+    updateCompareBar();
+    renderCars();
+}
+
+function updateCompareBar() {
+    const bar = document.getElementById('compareBar');
+    document.getElementById('compareCount').textContent = compareList.length;
+    document.getElementById('btnCompare').disabled = compareList.length < 2;
+    if (compareList.length > 0) {
+        bar.classList.add('active');
+        document.getElementById('compareItems').innerHTML = compareList.map(c =>
+            `<div class="compare-item">${c.characteristics?.brand||''} ${c.characteristics?.model||''} <button onclick="toggleCompare('${c.id}')">×</button></div>`
+        ).join('');
+    } else {
+        bar.classList.remove('active');
+    }
+}
+
+function clearCompare() { compareList = []; updateCompareBar(); renderCars(); }
+
+function openCompareModal() {
+    if (compareList.length < 2) return;
+    const fields = [
+        ['Marcă', c => c.brand || '—'],
+        ['Model', c => c.model || '—'],
+        ['An', c => c.year || '—'],
+        ['Preț', (c, car) => `${car.price.toLocaleString()} €`],
+        ['Kilometraj', c => c.mileage != null ? c.mileage.toLocaleString() + ' km' : '—'],
+        ['Combustibil', c => fuelLabel(c.fuelType)],
+        ['Transmisie', c => transLabel(c.transmission)],
+        ['Caroserie', c => bodyLabel(c.bodyType)],
+        ['Motor', c => c.engineSize ? c.engineSize + ' cm³' : '—'],
+        ['Putere', c => c.horsepower ? c.horsepower + ' CP' : '—'],
+        ['Culoare', c => c.color || '—'],
+        ['Tracțiune', c => driveLabel(c.driveType)],
+        ['Locație', c => c.city || '—'],
+    ];
+    let html = `<div style="overflow-x:auto;"><table class="compare-table"><thead><tr>
+        <th style="width:120px;">Caracteristică</th>
+        ${compareList.map(car => `<th>${car.characteristics?.brand||''} ${car.characteristics?.model||''} ${car.characteristics?.year||''}</th>`).join('')}
+    </tr></thead><tbody>`;
+    fields.forEach(([label, fn]) => {
+        html += `<tr><td class="label-col">${label}</td>${compareList.map(car => `<td>${fn(car.characteristics||{}, car)}</td>`).join('')}</tr>`;
+    });
+    html += `</tbody></table></div>`;
+    document.getElementById('compareBody').innerHTML = html;
+    document.getElementById('compareModalOverlay').classList.add('active');
+}
+
+function closeCompareModal() { document.getElementById('compareModalOverlay').classList.remove('active'); }
+
+// ─── DETAIL MODAL ─────────────────────────────────────────────────────────────
+function openDetailModal(id) {
+    const car = allCars.find(c => c.id === id);
+    if (!car) return;
+    const c = car.characteristics || {};
+    const isFav = favorites.includes(car.id);
+    const opts = getOptions(c);
+    _detailImages = c.images || [];
+    document.getElementById('detailTitle').textContent = `${c.brand||''} ${c.model||''} ${c.year||''}`;
+    document.getElementById('detailBody').innerHTML = `
+        <div class="detail-img-gallery">
+            <div class="detail-img-main" id="detailMainImg" style="cursor:pointer;" onclick="cycleImage(0)">
+                ${c.images && c.images[0] ? `<img src="${c.images[0]}" style="width:100%;height:100%;object-fit:cover;border-radius:3px;" id="detailMainImgEl">` : '<span style="font-size:80px;">🚗</span>'}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;">
+                ${c.images && c.images[1] ? `<div class="detail-img-thumb" style="cursor:pointer;overflow:hidden;" onclick="cycleImage(1)"><img src="${c.images[1]}" style="width:100%;height:100%;object-fit:cover;"></div>` : '<div class="detail-img-thumb">🚗</div>'}
+                ${c.images && c.images[2] ? `<div class="detail-img-thumb" style="cursor:pointer;overflow:hidden;position:relative;" onclick="cycleImage(2)"><img src="${c.images[2]}" style="width:100%;height:100%;object-fit:cover;">${c.images.length > 3 ? `<div style="position:absolute;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;color:white;font-size:18px;font-weight:bold;">+${c.images.length - 3}</div>` : ''}</div>` : '<div class="detail-img-thumb" style="background:linear-gradient(135deg,#d0d0d0,#b0b0b0);">🚗</div>'}
+            </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 280px;gap:15px;">
+            <div>
+                <h4 style="margin-bottom:10px;color:#333;">📋 Specificații tehnice</h4>
+                <div class="detail-specs-grid">
+                    ${specRow('Marcă', c.brand)} ${specRow('Model', c.model)}
+                    ${specRow('An fabricație', c.year)} ${specRow('Kilometraj', c.mileage != null ? c.mileage.toLocaleString() + ' km' : null)}
+                    ${specRow('Combustibil', fuelLabel(c.fuelType))} ${specRow('Transmisie', transLabel(c.transmission))}
+                    ${specRow('Caroserie', bodyLabel(c.bodyType))} ${specRow('Culoare', c.color)}
+                    ${specRow('Motor', c.engineSize ? c.engineSize + ' cm³' : null)} ${specRow('Putere', c.horsepower ? c.horsepower + ' CP' : null)}
+                    ${specRow('Tracțiune', driveLabel(c.driveType))} ${specRow('Uși', c.doors ? c.doors + ' uși' : null)}
+                    ${specRow('Stare', conditionLabel(c.condition))} ${specRow('Proprietari', c.owners ? c.owners + ' proprietar(i)' : null)}
+                    ${specRow('ITP până la', c.techInspection)} ${specRow('Locație', c.city)}
+                </div>
+                ${opts.length ? `<div style="margin-top:12px;"><h4 style="margin-bottom:8px;color:#333;">✨ Dotări</h4><div class="car-tags">${opts.map(o=>`<span class="car-tag" style="font-size:12px;padding:4px 10px;">${o}</span>`).join('')}</div></div>` : ''}
+                <div style="margin-top:12px;">
+                    <h4 style="margin-bottom:8px;color:#333;">📝 Descriere</h4>
+                    <p style="font-size:13px;color:#555;line-height:1.6;">${car.description}</p>
+                </div>
+            </div>
+            <div>
+                <div style="background:#fff8f8;border:2px solid #cc0000;border-radius:3px;padding:15px;margin-bottom:12px;text-align:center;">
+                    <div style="font-size:28px;font-weight:bold;color:#cc0000;">${car.price.toLocaleString()} €</div>
+                    <div style="font-size:13px;color:#999;">≈ ${Math.round(car.price * EUR_TO_MDL).toLocaleString()} MDL</div>
+                    <div style="font-size:12px;color:#666;margin-top:4px;">${c.negotiable === 'no' ? '🔒 Preț fix' : '🤝 Negociabil'}</div>
+                </div>
+                <div class="seller-box">
+                    <div class="seller-name">👤 ${c.sellerName || 'Vânzător privat'}</div>
+                    <div class="seller-phone">${c.phone || '+373 XX XXX XXX'}</div>
+                    <div class="seller-stats">📍 ${c.city || 'Moldova'} &nbsp;|&nbsp; 📅 ${new Date(car.createdAt).toLocaleDateString('ro-MD')}</div>
+                    <button onclick="showContact('${car.id}')" style="width:100%;margin-top:10px;background:#cc0000;color:white;border:none;padding:10px;border-radius:3px;cursor:pointer;font-weight:bold;">📞 Arată numărul</button>
+                    <button onclick="toggleFavorite('${car.id}')" style="width:100%;margin-top:6px;background:${isFav?'#fff0f0':'#f5f5f5'};color:${isFav?'#cc0000':'#555'};border:1px solid ${isFav?'#cc0000':'#ddd'};padding:8px;border-radius:3px;cursor:pointer;">${isFav ? '❤️ În favorite' : '🤍 Adaugă la favorite'}</button>
+                    <button onclick="toggleCompare('${car.id}')" style="width:100%;margin-top:6px;background:#f5f5f5;color:#555;border:1px solid #ddd;padding:8px;border-radius:3px;cursor:pointer;">⚖️ Adaugă la comparare</button>
+                </div>
+                <div style="margin-top:10px;font-size:11px;color:#999;text-align:center;">ID anunț: ${car.id.substring(0,8)}...</div>
+            </div>
+        </div>`;
+    document.getElementById('detailModalOverlay').classList.add('active');
+}
+
+function specRow(label, value) {
+    if (!value) return '';
+    return `<div class="detail-spec-row"><span class="detail-spec-label">${label}</span><span class="detail-spec-value">${value}</span></div>`;
+}
+
+function closeDetailModal() { document.getElementById('detailModalOverlay').classList.remove('active'); }
+function closeDetailModalOutside(e) { if (e.target === document.getElementById('detailModalOverlay')) closeDetailModal(); }
+
+function showContact(id) {
+    const car = allCars.find(c => c.id === id);
+    const phone = car?.characteristics?.phone || '+373 XX XXX XXX';
+    showToast(`📞 ${phone}`, 'success');
+}
+
+// ─── ADD CAR MODAL ────────────────────────────────────────────────────────────
+function openModal() { document.getElementById('modalOverlay').classList.add('active'); }
+
+function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('active');
+    document.getElementById('addCarForm').reset();
+    document.getElementById('modalAlert').innerHTML = '';
+    document.getElementById('descCount').textContent = '0';
+    document.getElementById('priceHintMDL').textContent = '';
+    uploadedImages = [];
+    renderImagePreviews();
+    switchTabByName('tab-basic');
+}
+
+function closeModalOutside(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
+
+function switchTab(tabId, el) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    el.classList.add('active');
+}
+
+function switchTabByName(tabId) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.modal-tab').forEach(t => t.classList.remove('active'));
+    const tab = document.getElementById(tabId);
+    if (tab) tab.classList.add('active');
+    const tabs = document.querySelectorAll('.modal-tab');
+    if (tabs[0]) tabs[0].classList.add('active');
+}
+
+function updateCharCount(el, countId, max) {
+    document.getElementById(countId).textContent = el.value.length;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const priceInput = document.getElementById('price');
+    if (priceInput) {
+        priceInput.addEventListener('input', function() {
+            const v = parseFloat(this.value);
+            if (v > 0) document.getElementById('priceHintMDL').textContent = `≈ ${Math.round(v * EUR_TO_MDL).toLocaleString()} MDL`;
+            else document.getElementById('priceHintMDL').textContent = '';
+        });
+    }
+});
+
+async function submitCar(e) {
+    e.preventDefault();
+    const brandVal = document.getElementById('brand').value;
+    const body = {
+        description: document.getElementById('description').value,
+        characteristics: {
+            brand: brandVal,
+            model: document.getElementById('model').value,
+        },
+        price: parseFloat(document.getElementById('price').value)
+    };
+    const fields = {
+        year: v => parseInt(v), mileage: v => parseInt(v),
+        color: v => v, fuelType: v => v, transmission: v => v,
+        bodyType: v => v, engineSize: v => parseInt(v), horsepower: v => parseInt(v),
+        driveType: v => v, doors: v => v, city: v => v, condition: v => v,
+        negotiable: v => v, owners: v => v, techInspection: v => v,
+        phone: v => v, sellerName: v => v
+    };
+    Object.entries(fields).forEach(([id, fn]) => {
+        const el = document.getElementById(id);
+        if (el && el.value) body.characteristics[id] = fn(el.value);
+    });
+    const checkboxes = ['opt_ac','opt_nav','opt_leather','opt_sunroof','opt_camera','opt_sensors','opt_cruise','opt_heated','opt_xenon','opt_alloy'];
+    checkboxes.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.checked) body.characteristics[id] = true;
+    });
+
+    // attach images (base64) and current user
+    if (uploadedImages.length > 0) body.characteristics.images = uploadedImages;
+    const user = getCurrentUser();
+    if (user) { body.characteristics.sellerName = body.characteristics.sellerName || user.name; }
+
+    try {
+        const res = await fetch(`${API_URL}/cars`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (res.ok) {
+            document.getElementById('modalAlert').innerHTML = '<div class="alert alert-success">✅ Anunțul a fost publicat cu succes!</div>';
+            setTimeout(() => { closeModal(); loadCars(); }, 1500);
+        } else {
+            let errMsg = data.message;
+            if (Array.isArray(errMsg)) errMsg = errMsg.join('<br>');
+            document.getElementById('modalAlert').innerHTML = `<div class="alert alert-error">❌ ${errMsg || 'Eroare la publicare'}</div>`;
+            document.getElementById('modalAlert').scrollIntoView({ behavior: 'smooth' });
+        }
+    } catch (err) {
+        document.getElementById('modalAlert').innerHTML = `<div class="alert alert-error">❌ Eroare de conexiune. Verifică că serverul rulează pe portul 3002.</div>`;
+        document.getElementById('modalAlert').scrollIntoView({ behavior: 'smooth' });
+    }
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function showToast(msg, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.textContent = msg;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+}
+
+// ─── LABELS ───────────────────────────────────────────────────────────────────
+function fuelLabel(f) { return {petrol:'Benzină',diesel:'Diesel',electric:'Electric',hybrid:'Hibrid',lpg:'GPL'}[f] || f || '—'; }
+function transLabel(t) { return {manual:'Manuală',automatic:'Automată'}[t] || t || '—'; }
+function bodyLabel(b) { return {sedan:'Sedan',hatchback:'Hatchback',suv:'SUV',combi:'Combi',coupe:'Coupe',cabrio:'Cabrio',minivan:'Minivan',pickup:'Pickup'}[b] || b || '—'; }
+function driveLabel(d) { return {fwd:'Față (FWD)',rwd:'Spate (RWD)',awd:'Integrală (AWD)'}[d] || d || '—'; }
+function conditionLabel(c) { return {new:'Nou',used:'Rulat',damaged:'Avariat'}[c] || c || '—'; }
+
+// ─── IMAGE CYCLE (detail modal) ───────────────────────────────────────────────
+let _detailImages = [];
+function cycleImage(idx) {
+    if (!_detailImages[idx]) return;
+    const el = document.getElementById('detailMainImgEl');
+    if (el) el.src = _detailImages[idx];
+}
+
+</script>
+</body>
+</html>

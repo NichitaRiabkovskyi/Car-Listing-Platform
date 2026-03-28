@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoMD - Autentificare</title>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f0f0f0; min-height: 100vh; display: flex; flex-direction: column; }
+
+        .header { background: #cc0000; padding: 12px 20px; display: flex; align-items: center; gap: 15px; }
+        .logo { color: white; font-size: 28px; font-weight: bold; text-decoration: none; }
+        .logo span { color: #ffdd00; }
+        .header-sub { color: #ffcccc; font-size: 13px; }
+
+        .auth-wrapper { flex: 1; display: flex; align-items: center; justify-content: center; padding: 30px 15px; }
+
+        .auth-card { background: white; border-radius: 4px; border: 1px solid #ddd; width: 100%; max-width: 440px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
+
+        .auth-tabs { display: flex; border-bottom: 2px solid #eee; }
+        .auth-tab { flex: 1; padding: 14px; text-align: center; cursor: pointer; font-size: 14px; font-weight: bold; color: #666; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.2s; }
+        .auth-tab.active { color: #cc0000; border-bottom-color: #cc0000; }
+        .auth-tab:hover { background: #fafafa; }
+
+        .auth-body { padding: 25px; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 13px; font-weight: bold; color: #555; margin-bottom: 6px; }
+        .form-group input { width: 100%; padding: 10px 12px; border: 1px solid #ddd; border-radius: 3px; font-size: 14px; transition: border-color 0.2s; }
+        .form-group input:focus { outline: none; border-color: #cc0000; box-shadow: 0 0 0 2px rgba(204,0,0,0.08); }
+        .form-group input.error { border-color: #cc0000; background: #fff8f8; }
+        .field-error { font-size: 11px; color: #cc0000; margin-top: 4px; display: none; }
+        .field-error.show { display: block; }
+
+        .password-wrap { position: relative; }
+        .password-wrap input { padding-right: 40px; }
+        .toggle-pass { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 16px; color: #999; }
+
+        .strength-bar { height: 4px; border-radius: 2px; margin-top: 6px; background: #eee; overflow: hidden; }
+        .strength-fill { height: 100%; width: 0; transition: width 0.3s, background 0.3s; border-radius: 2px; }
+        .strength-label { font-size: 11px; color: #999; margin-top: 3px; }
+
+        .btn-primary { width: 100%; background: #cc0000; color: white; border: none; padding: 12px; border-radius: 3px; font-size: 15px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+        .btn-primary:hover { background: #aa0000; }
+        .btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+
+        .btn-secondary { width: 100%; background: white; color: #555; border: 1px solid #ddd; padding: 10px; border-radius: 3px; font-size: 13px; cursor: pointer; margin-top: 8px; }
+        .btn-secondary:hover { background: #f5f5f5; }
+
+        .divider { text-align: center; margin: 15px 0; color: #999; font-size: 12px; position: relative; }
+        .divider::before, .divider::after { content: ''; position: absolute; top: 50%; width: 42%; height: 1px; background: #eee; }
+        .divider::before { left: 0; }
+        .divider::after { right: 0; }
+
+        .alert { padding: 10px 14px; border-radius: 3px; margin-bottom: 15px; font-size: 13px; display: none; }
+        .alert.show { display: block; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .alert-info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+
+        .forgot-link { text-align: right; margin-top: -10px; margin-bottom: 15px; }
+        .forgot-link a { font-size: 12px; color: #cc0000; text-decoration: none; cursor: pointer; }
+        .forgot-link a:hover { text-decoration: underline; }
+
+        .terms { font-size: 11px; color: #999; text-align: center; margin-top: 12px; line-height: 1.5; }
+        .terms a { color: #cc0000; text-decoration: none; }
+
+        .back-link { text-align: center; margin-top: 15px; font-size: 13px; color: #666; }
+        .back-link a { color: #cc0000; text-decoration: none; font-weight: bold; }
+
+        .panel { display: none; }
+        .panel.active { display: block; }
+
+        .otp-inputs { display: flex; gap: 10px; justify-content: center; margin: 15px 0; }
+        .otp-input { width: 48px; height: 52px; text-align: center; font-size: 22px; font-weight: bold; border: 2px solid #ddd; border-radius: 4px; }
+        .otp-input:focus { outline: none; border-color: #cc0000; }
+
+        .resend-timer { text-align: center; font-size: 12px; color: #999; margin-top: 8px; }
+        .resend-link { color: #cc0000; cursor: pointer; text-decoration: underline; }
+
+        .avatar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .avatar-preview { width: 56px; height: 56px; border-radius: 50%; background: #eee; display: flex; align-items: center; justify-content: center; font-size: 24px; overflow: hidden; border: 2px solid #ddd; }
+        .avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+        .avatar-btn { font-size: 12px; color: #cc0000; cursor: pointer; text-decoration: underline; }
+
+        .footer-auth { background: #333; color: #aaa; text-align: center; padding: 15px; font-size: 12px; }
+        .footer-auth a { color: #cc0000; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <a class="logo" href="index.html">Auto<span>MD</span></a>
+    <span class="header-sub">Platforma #1 de anunțuri auto din Moldova</span>
+</div>
+
+<div class="auth-wrapper">
+    <div class="auth-card">
+
+        <!-- ── LOGIN PANEL ── -->
+        <div class="panel active" id="panelLogin">
+            <div class="auth-tabs">
+                <div class="auth-tab active" onclick="showPanel('panelLogin')">🔑 Autentificare</div>
+                <div class="auth-tab" onclick="showPanel('panelRegister')">📝 Înregistrare</div>
+            </div>
+            <div class="auth-body">
+                <div class="alert alert-error" id="loginError"></div>
+                <div class="alert alert-success" id="loginSuccess"></div>
+
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" placeholder="email@exemplu.com" autocomplete="email">
+                    <div class="field-error" id="loginEmailErr">Email invalid</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Parolă</label>
+                    <div class="password-wrap">
+                        <input type="password" id="loginPass" placeholder="Parola ta" autocomplete="current-password">
+                        <button class="toggle-pass" type="button" onclick="togglePassword('loginPass', this)">👁️</button>
+                    </div>
+                    <div class="field-error" id="loginPassErr">Parola este obligatorie</div>
+                </div>
+
+                <div class="forgot-link"><a onclick="showPanel('panelForgot')">Am uitat parola</a></div>
+
+                <button class="btn-primary" onclick="doLogin()">🔑 Intră în cont</button>
+                <button class="btn-secondary" onclick="showPanel('panelRegister')">Nu ai cont? Înregistrează-te</button>
+
+                <div class="back-link" style="margin-top:15px;"><a href="index.html">← Înapoi la anunțuri</a></div>
+            </div>
+        </div>
+
+        <!-- ── REGISTER PANEL ── -->
+        <div class="panel" id="panelRegister">
+            <div class="auth-tabs">
+                <div class="auth-tab" onclick="showPanel('panelLogin')">🔑 Autentificare</div>
+                <div class="auth-tab active" onclick="showPanel('panelRegister')">📝 Înregistrare</div>
+            </div>
+            <div class="auth-body">
+                <div class="alert alert-error" id="regError"></div>
+                <div class="alert alert-success" id="regSuccess"></div>
+
+                <div class="avatar-row">
+                    <div class="avatar-preview" id="avatarPreview">👤</div>
+                    <div>
+                        <div style="font-size:13px;font-weight:bold;margin-bottom:4px;">Fotografie profil</div>
+                        <label class="avatar-btn" for="avatarInput">📷 Alege fotografie</label>
+                        <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="previewAvatar(this)">
+                        <div style="font-size:11px;color:#999;margin-top:2px;">Opțional, max 2MB</div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Nume complet *</label>
+                    <input type="text" id="regName" placeholder="Ion Popescu">
+                    <div class="field-error" id="regNameErr">Numele este obligatoriu (min 3 caractere)</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email" id="regEmail" placeholder="email@exemplu.com">
+                    <div class="field-error" id="regEmailErr">Email invalid sau deja folosit</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Telefon</label>
+                    <input type="tel" id="regPhone" placeholder="+373 XX XXX XXX">
+                </div>
+
+                <div class="form-group">
+                    <label>Parolă *</label>
+                    <div class="password-wrap">
+                        <input type="password" id="regPass" placeholder="Minim 8 caractere" oninput="checkStrength(this.value)">
+                        <button class="toggle-pass" type="button" onclick="togglePassword('regPass', this)">👁️</button>
+                    </div>
+                    <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+                    <div class="strength-label" id="strengthLabel">Introduceți parola</div>
+                    <div class="field-error" id="regPassErr">Parola trebuie să aibă minim 8 caractere</div>
+                </div>
+
+                <div class="form-group">
+                    <label>Confirmă parola *</label>
+                    <div class="password-wrap">
+                        <input type="password" id="regPass2" placeholder="Repetă parola">
+                        <button class="toggle-pass" type="button" onclick="togglePassword('regPass2', this)">👁️</button>
+                    </div>
+                    <div class="field-error" id="regPass2Err">Parolele nu coincid</div>
+                </div>
+
+                <button class="btn-primary" onclick="doRegister()">📧 Trimite cod de verificare</button>
+
+                <div class="terms">Prin înregistrare, ești de acord cu <a href="#">Termenii și condițiile</a> și <a href="#">Politica de confidențialitate</a>.</div>
+                <div class="back-link"><a href="index.html">← Înapoi la anunțuri</a></div>
+            </div>
+        </div>
+
+        <!-- ── OTP VERIFY PANEL ── -->
+        <div class="panel" id="panelOTP">
+            <div class="auth-body" style="text-align:center;">
+                <div style="font-size:48px;margin-bottom:10px;">📧</div>
+                <h3 style="color:#333;margin-bottom:8px;">Verifică emailul</h3>
+                <p style="font-size:13px;color:#666;margin-bottom:5px;">Am trimis un cod de 6 cifre la:</p>
+                <p style="font-weight:bold;color:#cc0000;margin-bottom:15px;" id="otpEmailDisplay"></p>
+
+                <div class="alert alert-error" id="otpError"></div>
+                <div class="alert alert-success" id="otpSuccess"></div>
+
+                <div class="otp-inputs">
+                    <input class="otp-input" maxlength="1" id="otp0" oninput="otpNext(this,0)" onkeydown="otpBack(event,0)">
+                    <input class="otp-input" maxlength="1" id="otp1" oninput="otpNext(this,1)" onkeydown="otpBack(event,1)">
+                    <input class="otp-input" maxlength="1" id="otp2" oninput="otpNext(this,2)" onkeydown="otpBack(event,2)">
+                    <input class="otp-input" maxlength="1" id="otp3" oninput="otpNext(this,3)" onkeydown="otpBack(event,3)">
+                    <input class="otp-input" maxlength="1" id="otp4" oninput="otpNext(this,4)" onkeydown="otpBack(event,4)">
+                    <input class="otp-input" maxlength="1" id="otp5" oninput="otpNext(this,5)" onkeydown="otpBack(event,5)">
+                </div>
+
+                <button class="btn-primary" onclick="verifyOTP()">✅ Verifică codul</button>
+                <div class="resend-timer" id="resendTimer">Retrimite codul în <span id="timerCount">60</span>s</div>
+                <div class="resend-timer" id="resendLink" style="display:none;">
+                    <span class="resend-link" onclick="resendOTP()">🔄 Retrimite codul</span>
+                </div>
+                <div class="back-link"><a onclick="showPanel('panelRegister')">← Înapoi</a></div>
+            </div>
+        </div>
+
+        <!-- ── FORGOT PASSWORD PANEL ── -->
+        <div class="panel" id="panelForgot">
+            <div class="auth-body">
+                <div style="text-align:center;margin-bottom:20px;">
+                    <div style="font-size:40px;">🔒</div>
+                    <h3 style="color:#333;margin-top:8px;">Resetare parolă</h3>
+                    <p style="font-size:13px;color:#666;margin-top:5px;">Introdu emailul și îți trimitem un cod de resetare.</p>
+                </div>
+
+                <div class="alert alert-error" id="forgotError"></div>
+                <div class="alert alert-success" id="forgotSuccess"></div>
+
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="forgotEmail" placeholder="email@exemplu.com">
+                    <div class="field-error" id="forgotEmailErr">Email invalid</div>
+                </div>
+
+                <button class="btn-primary" onclick="doForgot()">📧 Trimite cod de resetare</button>
+                <div class="back-link"><a onclick="showPanel('panelLogin')">← Înapoi la autentificare</a></div>
+            </div>
+        </div>
+
+        <!-- ── RESET PASSWORD PANEL ── -->
+        <div class="panel" id="panelReset">
+            <div class="auth-body">
+                <div style="text-align:center;margin-bottom:20px;">
+                    <div style="font-size:40px;">🔑</div>
+                    <h3 style="color:#333;margin-top:8px;">Parolă nouă</h3>
+                    <p style="font-size:13px;color:#666;margin-top:5px;">Introdu codul primit și noua parolă.</p>
+                </div>
+
+                <div class="alert alert-error" id="resetError"></div>
+                <div class="alert alert-success" id="resetSuccess"></div>
+
+                <div class="form-group">
+                    <label>Cod de resetare (6 cifre)</label>
+                    <input type="text" id="resetCode" placeholder="ex: 123456" maxlength="6" style="letter-spacing:6px;font-size:20px;text-align:center;">
+                </div>
+
+                <div class="form-group">
+                    <label>Parolă nouă *</label>
+                    <div class="password-wrap">
+                        <input type="password" id="resetPass" placeholder="Minim 8 caractere" oninput="checkStrength(this.value, 'resetStrengthFill', 'resetStrengthLabel')">
+                        <button class="toggle-pass" type="button" onclick="togglePassword('resetPass', this)">👁️</button>
+                    </div>
+                    <div class="strength-bar"><div class="strength-fill" id="resetStrengthFill"></div></div>
+                    <div class="strength-label" id="resetStrengthLabel"></div>
+                </div>
+
+                <div class="form-group">
+                    <label>Confirmă parola nouă *</label>
+                    <div class="password-wrap">
+                        <input type="password" id="resetPass2" placeholder="Repetă parola">
+                        <button class="toggle-pass" type="button" onclick="togglePassword('resetPass2', this)">👁️</button>
+                    </div>
+                </div>
+
+                <button class="btn-primary" onclick="doReset()">✅ Schimbă parola</button>
+                <div class="back-link"><a onclick="showPanel('panelForgot')">← Înapoi</a></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="footer-auth">
+    <p>© 2024 AutoMD — <a href="index.html">Înapoi la anunțuri</a> | <a href="#">Termeni</a> | <a href="#">Contact</a></p>
+</div>
+
+<script>
+// ── EmailJS config ──────────────────────────────────────────────────────────
+// INSTRUCȚIUNI SETUP EmailJS (gratuit, 200 emailuri/lună):
+// 1. Mergi la https://www.emailjs.com și creează cont gratuit
+// 2. Add New Service → Gmail (sau alt provider) → copiază Service ID
+// 3. Email Templates → Create New Template → copiază Template ID
+//    Template body: "Codul tău AutoMD: {{otp_code}}\nValabil 10 minute."
+// 4. Account → API Keys → copiază Public Key
+// 5. Înlocuiește valorile de mai jos:
+const EMAILJS_SERVICE_ID  = 'YOUR_SERVICE_ID';   // ex: 'service_abc123'
+const EMAILJS_TEMPLATE_ID = 'YOUR_TEMPLATE_ID';  // ex: 'template_xyz789'
+const EMAILJS_PUBLIC_KEY  = 'YOUR_PUBLIC_KEY';   // ex: 'abcDEF123456'
+
+emailjs.init(EMAILJS_PUBLIC_KEY);
+
+// ── State ───────────────────────────────────────────────────────────────────
+let pendingUser = null;   // date utilizator în așteptare verificare OTP
+let currentOTP  = null;   // codul generat
+let otpExpiry   = null;   // timestamp expirare
+let otpMode     = 'register'; // 'register' | 'forgot'
+let forgotEmail = '';
+let timerInterval = null;
+let avatarBase64 = null;
+
+// ── Panel navigation ────────────────────────────────────────────────────────
+function showPanel(id) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    clearAlerts();
+}
+
+function clearAlerts() {
+    document.querySelectorAll('.alert').forEach(a => { a.classList.remove('show'); a.textContent = ''; });
+    document.querySelectorAll('.field-error').forEach(e => e.classList.remove('show'));
+    document.querySelectorAll('input').forEach(i => i.classList.remove('error'));
+}
+
+function showAlert(id, msg, type = 'error') {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.className = `alert alert-${type} show`;
+}
+
+// ── Password helpers ─────────────────────────────────────────────────────────
+function togglePassword(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    btn.textContent = inp.type === 'password' ? '👁️' : '🙈';
+}
+
+function checkStrength(val, fillId = 'strengthFill', labelId = 'strengthLabel') {
+    const fill = document.getElementById(fillId);
+    const label = document.getElementById(labelId);
+    if (!fill) return;
+    let score = 0;
+    if (val.length >= 8) score++;
+    if (/[A-Z]/.test(val)) score++;
+    if (/[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+    const levels = [
+        { w: '0%',   bg: '#eee',     txt: '' },
+        { w: '25%',  bg: '#cc0000',  txt: '🔴 Slabă' },
+        { w: '50%',  bg: '#ff6600',  txt: '🟠 Medie' },
+        { w: '75%',  bg: '#ffcc00',  txt: '🟡 Bună' },
+        { w: '100%', bg: '#28a745',  txt: '🟢 Excelentă' },
+    ];
+    const l = levels[score];
+    fill.style.width = l.w;
+    fill.style.background = l.bg;
+    label.textContent = l.txt;
+}
+
+// ── Avatar preview ───────────────────────────────────────────────────────────
+function previewAvatar(input) {
+    const file = input.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) { alert('Fișierul este prea mare (max 2MB)'); return; }
+    const reader = new FileReader();
+    reader.onload = e => {
+        avatarBase64 = e.target.result;
+        const prev = document.getElementById('avatarPreview');
+        prev.innerHTML = `<img src="${avatarBase64}" alt="avatar">`;
+    };
+    reader.readAsDataURL(file);
+}
+
+// ── OTP helpers ──────────────────────────────────────────────────────────────
+function generateOTP() { return String(Math.floor(100000 + Math.random() * 900000)); }
+
+function otpNext(input, idx) {
+    input.value = input.value.replace(/\D/g, '');
+    if (input.value && idx < 5) document.getElementById(`otp${idx+1}`).focus();
+    if (idx === 5 && input.value) verifyOTP();
+}
+
+function otpBack(e, idx) {
+    if (e.key === 'Backspace' && !e.target.value && idx > 0) document.getElementById(`otp${idx-1}`).focus();
+}
+
+function getOTPValue() {
+    return [0,1,2,3,4,5].map(i => document.getElementById(`otp${i}`).value).join('');
+}
+
+function clearOTPInputs() {
+    [0,1,2,3,4,5].forEach(i => { document.getElementById(`otp${i}`).value = ''; });
+    document.getElementById('otp0').focus();
+}
+
+function startTimer(seconds = 60) {
+    clearInterval(timerInterval);
+    document.getElementById('resendTimer').style.display = 'block';
+    document.getElementById('resendLink').style.display = 'none';
+    let s = seconds;
+    document.getElementById('timerCount').textContent = s;
+    timerInterval = setInterval(() => {
+        s--;
+        document.getElementById('timerCount').textContent = s;
+        if (s <= 0) {
+            clearInterval(timerInterval);
+            document.getElementById('resendTimer').style.display = 'none';
+            document.getElementById('resendLink').style.display = 'block';
+        }
+    }, 1000);
+}
+
+async function sendOTPEmail(email, otp, name = '') {
+    // Dacă EmailJS nu e configurat, afișăm codul în consolă (mod demo)
+    if (EMAILJS_PUBLIC_KEY === 'YOUR_PUBLIC_KEY') {
+        console.log(`[DEMO] Cod OTP pentru ${email}: ${otp}`);
+        return { demo: true };
+    }
+    return emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+        to_email: email,
+        to_name: name || email,
+        otp_code: otp,
+        app_name: 'AutoMD',
+    });
+}
+
+// ── REGISTER ─────────────────────────────────────────────────────────────────
+async function doRegister() {
+    clearAlerts();
+    const name  = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim().toLowerCase();
+    const phone = document.getElementById('regPhone').value.trim();
+    const pass  = document.getElementById('regPass').value;
+    const pass2 = document.getElementById('regPass2').value;
+
+    let valid = true;
+    if (name.length < 3) { showFieldError('regNameErr'); document.getElementById('regName').classList.add('error'); valid = false; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showFieldError('regEmailErr'); document.getElementById('regEmail').classList.add('error'); valid = false; }
+    if (pass.length < 8) { showFieldError('regPassErr'); document.getElementById('regPass').classList.add('error'); valid = false; }
+    if (pass !== pass2) { showFieldError('regPass2Err'); document.getElementById('regPass2').classList.add('error'); valid = false; }
+    if (!valid) return;
+
+    const users = getUsers();
+    if (users.find(u => u.email === email)) {
+        showFieldError('regEmailErr', 'Acest email este deja înregistrat');
+        document.getElementById('regEmail').classList.add('error');
+        return;
+    }
+
+    pendingUser = { name, email, phone, pass: btoa(pass), avatar: avatarBase64, createdAt: new Date().toISOString() };
+    otpMode = 'register';
+    currentOTP = generateOTP();
+    otpExpiry = Date.now() + 10 * 60 * 1000;
+
+    const btn = document.querySelector('#panelRegister .btn-primary');
+    btn.disabled = true; btn.textContent = '⏳ Se trimite...';
+
+    try {
+        const result = await sendOTPEmail(email, currentOTP, name);
+        document.getElementById('otpEmailDisplay').textContent = email;
+        clearOTPInputs();
+        showPanel('panelOTP');
+        startTimer(60);
+        if (result?.demo) {
+            showAlert('otpSuccess', `⚠️ Mod DEMO: Codul tău este ${currentOTP} (verifică consola browser)`, 'info');
+        }
+    } catch (err) {
+        showAlert('regError', '❌ Eroare la trimiterea emailului. Verifică configurarea EmailJS.');
+    } finally {
+        btn.disabled = false; btn.textContent = '📧 Trimite cod de verificare';
+    }
+}
+
+function showFieldError(id, msg) {
+    const el = document.getElementById(id);
+    if (msg) el.textContent = msg;
+    el.classList.add('show');
+}
+
+async function resendOTP() {
+    currentOTP = generateOTP();
+    otpExpiry = Date.now() + 10 * 60 * 1000;
+    const email = otpMode === 'register' ? pendingUser?.email : forgotEmail;
+    const name  = otpMode === 'register' ? pendingUser?.name : '';
+    try {
+        const result = await sendOTPEmail(email, currentOTP, name);
+        startTimer(60);
+        showAlert('otpSuccess', '✅ Cod nou trimis!', 'success');
+        if (result?.demo) showAlert('otpSuccess', `⚠️ Mod DEMO: Codul nou este ${currentOTP}`, 'info');
+    } catch { showAlert('otpError', '❌ Eroare la retrimis. Încearcă din nou.'); }
+}
+
+function verifyOTP() {
+    const entered = getOTPValue();
+    if (entered.length < 6) { showAlert('otpError', '⚠️ Introdu toate cele 6 cifre.'); return; }
+    if (Date.now() > otpExpiry) { showAlert('otpError', '⏰ Codul a expirat. Solicită unul nou.'); return; }
+    if (entered !== currentOTP) { showAlert('otpError', '❌ Cod incorect. Încearcă din nou.'); clearOTPInputs(); return; }
+
+    if (otpMode === 'register') {
+        const users = getUsers();
+        users.push(pendingUser);
+        saveUsers(users);
+        setCurrentUser(pendingUser);
+        showAlert('otpSuccess', '🎉 Cont creat cu succes! Te redirecționăm...', 'success');
+        setTimeout(() => window.location.href = 'index.html', 1800);
+    } else {
+        clearInterval(timerInterval);
+        showPanel('panelReset');
+    }
+}
+
+// ── LOGIN ─────────────────────────────────────────────────────────────────────
+function doLogin() {
+    clearAlerts();
+    const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+    const pass  = document.getElementById('loginPass').value;
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showFieldError('loginEmailErr'); document.getElementById('loginEmail').classList.add('error'); return; }
+    if (!pass) { showFieldError('loginPassErr'); document.getElementById('loginPass').classList.add('error'); return; }
+
+    const users = getUsers();
+    const user = users.find(u => u.email === email && u.pass === btoa(pass));
+    if (!user) { showAlert('loginError', '❌ Email sau parolă incorectă.'); return; }
+
+    setCurrentUser(user);
+    showAlert('loginSuccess', `✅ Bun venit, ${user.name}! Te redirecționăm...`, 'success');
+    setTimeout(() => window.location.href = 'index.html', 1500);
+}
+
+// ── FORGOT PASSWORD ───────────────────────────────────────────────────────────
+async function doForgot() {
+    clearAlerts();
+    const email = document.getElementById('forgotEmail').value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showFieldError('forgotEmailErr'); document.getElementById('forgotEmail').classList.add('error'); return; }
+
+    const users = getUsers();
+    const user = users.find(u => u.email === email);
+    if (!user) { showAlert('forgotError', '❌ Nu există niciun cont cu acest email.'); return; }
+
+    forgotEmail = email;
+    otpMode = 'forgot';
+    currentOTP = generateOTP();
+    otpExpiry = Date.now() + 10 * 60 * 1000;
+
+    const btn = document.querySelector('#panelForgot .btn-primary');
+    btn.disabled = true; btn.textContent = '⏳ Se trimite...';
+
+    try {
+        const result = await sendOTPEmail(email, currentOTP, user.name);
+        document.getElementById('otpEmailDisplay').textContent = email;
+        clearOTPInputs();
+        showPanel('panelOTP');
+        startTimer(60);
+        if (result?.demo) showAlert('otpSuccess', `⚠️ Mod DEMO: Codul tău este ${currentOTP}`, 'info');
+    } catch { showAlert('forgotError', '❌ Eroare la trimiterea emailului.'); }
+    finally { btn.disabled = false; btn.textContent = '📧 Trimite cod de resetare'; }
+}
+
+// ── RESET PASSWORD ────────────────────────────────────────────────────────────
+function doReset() {
+    clearAlerts();
+    const code  = document.getElementById('resetCode').value.trim();
+    const pass  = document.getElementById('resetPass').value;
+    const pass2 = document.getElementById('resetPass2').value;
+
+    if (code !== currentOTP) { showAlert('resetError', '❌ Cod incorect.'); return; }
+    if (pass.length < 8) { showAlert('resetError', '❌ Parola trebuie să aibă minim 8 caractere.'); return; }
+    if (pass !== pass2) { showAlert('resetError', '❌ Parolele nu coincid.'); return; }
+    if (Date.now() > otpExpiry) { showAlert('resetError', '⏰ Codul a expirat. Solicită unul nou.'); return; }
+
+    const users = getUsers();
+    const idx = users.findIndex(u => u.email === forgotEmail);
+    if (idx === -1) { showAlert('resetError', '❌ Utilizatorul nu a fost găsit.'); return; }
+    users[idx].pass = btoa(pass);
+    saveUsers(users);
+
+    showAlert('resetSuccess', '✅ Parola a fost schimbată! Te redirecționăm la autentificare...', 'success');
+    setTimeout(() => showPanel('panelLogin'), 2000);
+}
+
+// ── Storage helpers ───────────────────────────────────────────────────────────
+function getUsers() { return JSON.parse(localStorage.getItem('automd_users') || '[]'); }
+function saveUsers(u) { localStorage.setItem('automd_users', JSON.stringify(u)); }
+function setCurrentUser(u) { localStorage.setItem('automd_current_user', JSON.stringify({ name: u.name, email: u.email, phone: u.phone, avatar: u.avatar })); }
+
+// ── Check if already logged in ────────────────────────────────────────────────
+const existingUser = localStorage.getItem('automd_current_user');
+if (existingUser) {
+    const u = JSON.parse(existingUser);
+    document.querySelector('#panelLogin .auth-body').insertAdjacentHTML('afterbegin',
+        `<div class="alert alert-info show">✅ Ești autentificat ca <strong>${u.name}</strong>. <a href="index.html" style="color:#cc0000;">Mergi la anunțuri →</a></div>`);
+}
+
+// Enter key support
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const active = document.querySelector('.panel.active')?.id;
+    if (active === 'panelLogin') doLogin();
+    else if (active === 'panelRegister') doRegister();
+    else if (active === 'panelForgot') doForgot();
+    else if (active === 'panelReset') doReset();
+});
+</script>
+</body>
+</html>
